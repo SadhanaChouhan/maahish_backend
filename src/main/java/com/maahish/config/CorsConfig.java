@@ -5,7 +5,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
+import org.springframework.core.env.ConfigurableEnvironment;
+import org.springframework.core.env.PropertySource;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -17,12 +18,12 @@ import java.util.List;
 @Slf4j
 public class CorsConfig {
 
-    private final Environment environment;
+    private final ConfigurableEnvironment environment;
 
     @Value("${maahish.cors.allowed-origins}")
     private String allowedOrigins;
 
-    public CorsConfig(Environment environment) {
+    public CorsConfig(ConfigurableEnvironment environment) {
         this.environment = environment;
     }
 
@@ -39,6 +40,20 @@ public class CorsConfig {
                 environment.getProperty("maahish.cors.allowed-origins"));
 
         log.info("VALUE IN @Value: {}", allowedOrigins);
+
+        log.info("MAAHISH_CORS_ALLOWED_ORIGINS ENV: {}",
+                System.getenv("MAAHISH_CORS_ALLOWED_ORIGINS"));
+
+        for (PropertySource<?> propertySource : environment.getPropertySources()) {
+            Object value = propertySource.getProperty(
+                    "maahish.cors.allowed-origins"
+            );
+
+            if (value != null) {
+                log.info("CORS PROPERTY SOURCE: {} = {}",
+                        propertySource.getName(), value);
+            }
+        }
 
         List<String> origins = Arrays.stream(allowedOrigins.split(","))
                 .map(String::trim)
