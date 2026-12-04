@@ -12,5 +12,6 @@ import lombok.NoArgsConstructor;
 public class OrderTrackingItemResponse {
 
     private String productName;
+    private String colorName;
     private Integer qty;
 }

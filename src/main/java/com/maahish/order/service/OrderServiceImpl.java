@@ -41,7 +41,9 @@ import com.maahish.order.entity.PendingCheckoutItem;
 import com.maahish.order.repository.PendingCheckoutRepository;
 import com.maahish.order.enums.PendingCheckoutStatus;
 import com.maahish.catalog.entity.Product;
+import com.maahish.catalog.entity.ProductVariant;
 import com.maahish.catalog.mapper.ProductMapper;
+import com.maahish.catalog.util.VariantPricing;
 import com.maahish.catalog.repository.ProductRepository;
 import com.maahish.catalog.enums.ProductStatus;
 import com.maahish.catalog.service.ProductStockService;
@@ -152,7 +154,7 @@ public class OrderServiceImpl implements OrderService {
         List<CheckoutLine> reservedLines = new ArrayList<>();
         try {
             for (CheckoutLine line : lines) {
-                productStockService.reserveStock(line.product().getId(), line.quantity());
+                reserveLine(line);
                 reservedLines.add(line);
             }
 
@@ -178,10 +180,12 @@ public class OrderServiceImpl implements OrderService {
                 PendingCheckoutItem item = PendingCheckoutItem.builder()
                         .pendingCheckout(pendingCheckout)
                         .product(product)
+                        .variant(line.variant())
+                        .colorName(lineColor(line))
                         .qty(line.quantity())
-                        .price(product.getSellingPrice())
+                        .price(linePrice(line))
                         .productName(product.getName())
-                        .productImageUrl(productMapper.toSummary(product).getPrimaryImageUrl())
+                        .productImageUrl(lineImage(line))
                         .build();
                 pendingCheckout.getItems().add(item);
             }
@@ -364,7 +368,7 @@ public class OrderServiceImpl implements OrderService {
 
         for (PendingCheckoutItem item : pendingCheckout.getItems()) {
             Product product = item.getProduct();
-            if (product.getStatus() != ProductStatus.ACTIVE || product.getStock() < item.getQty()) {
+            if (!lineStillFulfillable(item)) {
                 return failFulfillmentWithRefund(pendingCheckout, razorpayPaymentId, source, product);
             }
         }
@@ -386,12 +390,13 @@ public class OrderServiceImpl implements OrderService {
 
         try {
             for (PendingCheckoutItem pendingItem : pendingCheckout.getItems()) {
-                Product product = productStockService.fulfillReservedStock(
-                        pendingItem.getProduct().getId(), pendingItem.getQty());
+                Product product = fulfillLine(pendingItem);
 
                 OrderItem orderItem = OrderItem.builder()
                         .order(order)
                         .product(product)
+                        .variant(pendingItem.getVariant())
+                        .colorName(pendingItem.getColorName())
                         .qty(pendingItem.getQty())
                         .price(pendingItem.getPrice())
                         .productName(pendingItem.getProductName())
@@ -481,7 +486,10 @@ public class OrderServiceImpl implements OrderService {
         Cart cart = loadNonEmptyCart(userId);
         List<CheckoutLine> lines = new ArrayList<>();
         for (CartItem cartItem : cart.getItems()) {
-            lines.add(new CheckoutLine(cartItem.getProduct(), cartItem.getQuantity()));
+            ProductVariant variant = cartItem.getVariant() != null
+                    ? cartItem.getVariant()
+                    : VariantPricing.defaultSellable(cartItem.getProduct());
+            lines.add(new CheckoutLine(cartItem.getProduct(), variant, cartItem.getQuantity()));
         }
         return lines;
     }
@@ -492,21 +500,24 @@ public class OrderServiceImpl implements OrderService {
 
     private List<CheckoutLine> resolveBuyNowLines(List<BuyNowItemRequest> buyNowItems) {
         List<CheckoutLine> lines = new ArrayList<>();
-        Set<Long> seenProductIds = new HashSet<>();
+        Set<String> seenLines = new HashSet<>();
         for (BuyNowItemRequest item : buyNowItems) {
-            if (!seenProductIds.add(item.getProductId())) {
-                throw new BadRequestException("Duplicate product in buy-now checkout");
-            }
             Product product = productRepository.findById(item.getProductId())
                     .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
+            ProductVariant variant = resolvePurchaseVariant(product, item.getVariantId());
+            String lineKey = variant != null ? "v" + variant.getId() : "p" + product.getId();
+            if (!seenLines.add(lineKey)) {
+                throw new BadRequestException("Duplicate product in buy-now checkout");
+            }
             if (product.getStatus() != ProductStatus.ACTIVE) {
                 throw new BadRequestException("Product is not available: " + product.getName());
             }
-            if (ProductStockService.availableStock(product) < item.getQuantity()) {
+            int available = availableForLine(product, variant);
+            if (available < item.getQuantity()) {
                 throw new BadRequestException("Insufficient stock for " + product.getName()
-                        + ". Available: " + ProductStockService.availableStock(product));
+                        + ". Available: " + available);
             }
-            lines.add(new CheckoutLine(product, item.getQuantity()));
+            lines.add(new CheckoutLine(product, variant, item.getQuantity()));
         }
         return lines;
     }
@@ -518,15 +529,24 @@ public class OrderServiceImpl implements OrderService {
         for (CheckoutLine line : lines) {
             Product product = line.product();
             if (product.getStatus() != ProductStatus.ACTIVE
-                    || ProductStockService.availableStock(product) < line.quantity()) {
+                    || availableForLine(product, line.variant()) < line.quantity()) {
                 throw new BadRequestException("Product unavailable: " + product.getName());
+            }
+            if (line.variant() != null && !Boolean.TRUE.equals(line.variant().getActive())) {
+                throw new BadRequestException("Selected colour is not available: " + line.variant().getColorName());
             }
         }
     }
 
     private ShippingCalculationResponse calculateShipping(User user, Address address, List<CheckoutLine> lines) {
         List<ShippingCalculationService.CheckoutLine> shippingLines = lines.stream()
-                .map(line -> new ShippingCalculationService.CheckoutLine(line.product(), line.quantity()))
+                .map(line -> new ShippingCalculationService.CheckoutLine(
+                        line.product(),
+                        line.quantity(),
+                        linePrice(line),
+                        lineImage(line),
+                        line.variant() != null ? line.variant().getId() : null,
+                        lineColor(line)))
                 .toList();
         return shippingCalculationService.calculate(user, address, shippingLines);
     }
@@ -569,15 +589,14 @@ public class OrderServiceImpl implements OrderService {
     }
 
     private void releaseReservationsForCheckout(PendingCheckout checkout) {
-        checkout.getItems().forEach(item ->
-                productStockService.releaseReservation(item.getProduct().getId(), item.getQty()));
+        checkout.getItems().forEach(this::releasePendingItem);
         checkoutFlowLogger.checkoutReservationReleased(
                 checkout.getCheckoutReference(), checkout.getItems().size());
     }
 
     private void releaseReservations(List<CheckoutLine> lines) {
         for (CheckoutLine line : lines) {
-            productStockService.releaseReservation(line.product().getId(), line.quantity());
+            releaseLine(line);
         }
     }
 
@@ -733,6 +752,7 @@ public class OrderServiceImpl implements OrderService {
                 .items(order.getItems().stream()
                         .map(item -> OrderTrackingItemResponse.builder()
                                 .productName(item.getProductName())
+                                .colorName(item.getColorName())
                                 .qty(item.getQty())
                                 .build())
                         .toList())
@@ -917,5 +937,99 @@ public class OrderServiceImpl implements OrderService {
         return trimmed;
     }
 
-    private record CheckoutLine(Product product, int quantity) {}
+    private void reserveLine(CheckoutLine line) {
+        if (line.variant() != null) {
+            productStockService.reserveVariantStock(line.variant().getId(), line.quantity());
+            return;
+        }
+        productStockService.reserveStock(line.product().getId(), line.quantity());
+    }
+
+    private void releaseLine(CheckoutLine line) {
+        if (line.variant() != null) {
+            productStockService.releaseVariantReservation(line.variant().getId(), line.quantity());
+            return;
+        }
+        productStockService.releaseReservation(line.product().getId(), line.quantity());
+    }
+
+    private void releasePendingItem(PendingCheckoutItem item) {
+        if (item.getVariant() != null) {
+            productStockService.releaseVariantReservation(item.getVariant().getId(), item.getQty());
+            return;
+        }
+        productStockService.releaseReservation(item.getProduct().getId(), item.getQty());
+    }
+
+    private Product fulfillLine(PendingCheckoutItem item) {
+        if (item.getVariant() != null) {
+            productStockService.fulfillVariantReservedStock(item.getVariant().getId(), item.getQty());
+            return item.getProduct();
+        }
+        return productStockService.fulfillReservedStock(item.getProduct().getId(), item.getQty());
+    }
+
+    private boolean lineStillFulfillable(PendingCheckoutItem item) {
+        Product product = item.getProduct();
+        if (product.getStatus() != ProductStatus.ACTIVE) {
+            return false;
+        }
+        if (item.getVariant() != null) {
+            ProductVariant variant = item.getVariant();
+            return Boolean.TRUE.equals(variant.getActive())
+                    && variant.getStockQuantity() != null
+                    && variant.getStockQuantity() >= item.getQty();
+        }
+        return product.getStock() >= item.getQty();
+    }
+
+    private ProductVariant resolvePurchaseVariant(Product product, Long variantId) {
+        if (product.getVariants() == null || product.getVariants().isEmpty()) {
+            return null;
+        }
+        if (variantId == null) {
+            ProductVariant fallback = VariantPricing.defaultSellable(product);
+            if (fallback == null) {
+                throw new BadRequestException("Please select a colour for " + product.getName());
+            }
+            return fallback;
+        }
+        return VariantPricing.activeVariants(product).stream()
+                .filter(variant -> variantId.equals(variant.getId()))
+                .findFirst()
+                .orElseThrow(() -> new BadRequestException("Selected colour is not available"));
+    }
+
+    private int availableForLine(Product product, ProductVariant variant) {
+        if (variant != null) {
+            return VariantPricing.available(variant);
+        }
+        return ProductStockService.availableStock(product);
+    }
+
+    private BigDecimal linePrice(CheckoutLine line) {
+        if (line.variant() != null) {
+            return VariantPricing.sellingPrice(line.product(), line.variant());
+        }
+        return line.product().getSellingPrice();
+    }
+
+    private String lineColor(CheckoutLine line) {
+        if (line.variant() != null) {
+            return line.variant().getColorName();
+        }
+        return line.product().getColor();
+    }
+
+    private String lineImage(CheckoutLine line) {
+        if (line.variant() != null) {
+            String variantImage = VariantPricing.primaryImageUrl(line.variant());
+            if (variantImage != null) {
+                return variantImage;
+            }
+        }
+        return productMapper.toSummary(line.product()).getPrimaryImageUrl();
+    }
+
+    private record CheckoutLine(Product product, ProductVariant variant, int quantity) {}
 }

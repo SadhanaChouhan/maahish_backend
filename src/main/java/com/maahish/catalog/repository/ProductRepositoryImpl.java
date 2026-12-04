@@ -1,6 +1,7 @@
 package com.maahish.catalog.repository;
 
 import com.maahish.catalog.entity.Product;
+import com.maahish.catalog.entity.ProductVariant;
 import com.maahish.catalog.enums.ProductStatus;
 
 import jakarta.persistence.EntityManager;
@@ -53,7 +54,7 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
         CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         CriteriaQuery<Product> query = cb.createQuery(Product.class);
         Root<Product> root = query.from(Product.class);
-        List<Predicate> predicates = buildPredicates(cb, root, keyword, categoryId, fabricTypeId, color, occasion, minPrice, maxPrice);
+        List<Predicate> predicates = buildPredicates(cb, query, root, keyword, categoryId, fabricTypeId, color, occasion, minPrice, maxPrice);
         query.where(predicates.toArray(new Predicate[0]));
         query.orderBy(buildOrder(cb, root, sortBy, sortDir));
 
@@ -65,7 +66,7 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
         CriteriaQuery<Long> countQuery = cb.createQuery(Long.class);
         Root<Product> countRoot = countQuery.from(Product.class);
         countQuery.select(cb.count(countRoot));
-        countQuery.where(buildPredicates(cb, countRoot, keyword, categoryId, fabricTypeId, color, occasion, minPrice, maxPrice)
+        countQuery.where(buildPredicates(cb, countQuery, countRoot, keyword, categoryId, fabricTypeId, color, occasion, minPrice, maxPrice)
                 .toArray(new Predicate[0]));
         Long total = entityManager.createQuery(countQuery).getSingleResult();
 
@@ -122,6 +123,7 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 
     private List<Predicate> buildPredicates(
             CriteriaBuilder cb,
+            CriteriaQuery<?> query,
             Root<Product> root,
             String keyword,
             Long categoryId,
@@ -149,7 +151,19 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
             predicates.add(cb.equal(root.get("fabricType").get("id"), fabricTypeId));
         }
         if (StringUtils.hasText(color)) {
-            predicates.add(cb.equal(cb.lower(root.get("color")), color.toLowerCase()));
+            String normalized = color.toLowerCase();
+            Subquery<Long> colorMatch = query.subquery(Long.class);
+            Root<ProductVariant> variantRoot = colorMatch.from(ProductVariant.class);
+            colorMatch.select(variantRoot.get("id"));
+            colorMatch.where(
+                    cb.equal(variantRoot.get("product"), root),
+                    cb.isTrue(variantRoot.get("active")),
+                    cb.equal(cb.lower(variantRoot.get("colorName")), normalized)
+            );
+            predicates.add(cb.or(
+                    cb.equal(cb.lower(root.get("color")), normalized),
+                    cb.exists(colorMatch)
+            ));
         }
         if (StringUtils.hasText(occasion)) {
             String occ = occasion.toLowerCase();

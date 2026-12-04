@@ -10,6 +10,8 @@ import com.maahish.catalog.dto.response.ProductSummaryResponse;
 import com.maahish.catalog.entity.Review;
 import com.maahish.catalog.dto.response.ReviewResponse;
 import com.maahish.catalog.util.InventoryStatusUtil;
+import com.maahish.catalog.util.ProductVariantViews;
+import com.maahish.catalog.util.VariantPricing;
 import com.maahish.catalog.service.ProductStockService;
 
 import org.mapstruct.AfterMapping;
@@ -31,6 +33,9 @@ public interface ProductMapper {
     @Mapping(target = "primaryImageUrl", source = "product", qualifiedByName = "primaryImage")
     @Mapping(target = "category", source = "category")
     @Mapping(target = "inventoryStatus", ignore = true)
+    @Mapping(target = "variantCount", ignore = true)
+    @Mapping(target = "defaultVariantId", ignore = true)
+    @Mapping(target = "colors", ignore = true)
     ProductSummaryResponse toSummary(Product product);
 
     List<ProductSummaryResponse> toSummaryList(List<Product> products);
@@ -43,16 +48,19 @@ public interface ProductMapper {
     @Mapping(target = "relatedProducts", ignore = true)
     @Mapping(target = "completeTheLook", ignore = true)
     @Mapping(target = "inventoryStatus", ignore = true)
+    @Mapping(target = "variants", ignore = true)
     ProductDetailResponse toDetail(Product product);
 
     @AfterMapping
     default void setInventoryStatus(Product product, @MappingTarget ProductSummaryResponse response) {
         response.setInventoryStatus(InventoryStatusUtil.resolve(ProductStockService.availableStock(product)));
+        ProductVariantViews.enrichSummary(product, response);
     }
 
     @AfterMapping
     default void setInventoryStatus(Product product, @MappingTarget ProductDetailResponse response) {
         response.setInventoryStatus(InventoryStatusUtil.resolve(ProductStockService.availableStock(product)));
+        response.setVariants(ProductVariantViews.toResponses(product));
     }
 
     ProductImageResponse toImageResponse(ProductImage image);
@@ -62,6 +70,10 @@ public interface ProductMapper {
 
     @Named("primaryImage")
     default String primaryImage(Product product) {
+        String variantImage = VariantPricing.primaryImageUrl(VariantPricing.defaultSellable(product));
+        if (variantImage != null) {
+            return variantImage;
+        }
         if (product.getImages() == null || product.getImages().isEmpty()) {
             return null;
         }

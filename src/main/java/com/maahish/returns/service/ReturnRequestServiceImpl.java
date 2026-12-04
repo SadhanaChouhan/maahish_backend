@@ -504,7 +504,9 @@ public class ReturnRequestServiceImpl implements ReturnRequestService {
 
         OrderItem item = lockedReturn.getOrderItem();
         settlementService.cancelSettlementForReturnedOrderItem(item.getId());
-        if (item.getProduct() != null) {
+        if (item.getVariant() != null) {
+            productStockService.restoreVariantStock(item.getVariant().getId(), item.getQty());
+        } else if (item.getProduct() != null) {
             productStockService.restoreStock(item.getProduct().getId(), item.getQty());
         }
 

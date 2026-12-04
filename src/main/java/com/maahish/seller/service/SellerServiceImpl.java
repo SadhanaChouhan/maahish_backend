@@ -26,6 +26,7 @@ import com.maahish.catalog.mapper.ProductMapper;
 import com.maahish.catalog.repository.ProductRepository;
 import com.maahish.catalog.dto.request.ProductRequest;
 import com.maahish.catalog.service.ProductService;
+import com.maahish.catalog.service.ProductVariantService;
 import com.maahish.catalog.enums.ProductStatus;
 import com.maahish.catalog.dto.response.ProductSummaryResponse;
 import com.maahish.common.exception.ResourceNotFoundException;
@@ -91,6 +92,7 @@ public class SellerServiceImpl implements SellerService {
     private final CloudinaryService cloudinaryService;
     private final MailService mailService;
     private final ProductService productService;
+    private final ProductVariantService productVariantService;
     private final ProductMapper productMapper;
     private final SellerMapper sellerMapper;
     private final MarketplaceNotificationService marketplaceNotificationService;
@@ -299,7 +301,7 @@ public class SellerServiceImpl implements SellerService {
         Seller seller = getSellerByUserId(userId);
         assertSellerCanAccessDashboard(seller);
         Product product = getOwnedProduct(seller, productId);
-        product.setStock(request.getStock());
+        productVariantService.applyStockUpdate(product, request.getStock());
         if (request.getStock() <= 0) {
             marketplaceNotificationService.notifySellerOutOfStock(seller, product.getName(), product.getId());
         }
@@ -547,6 +549,8 @@ public class SellerServiceImpl implements SellerService {
             items.add(SellerOrderItemResponse.builder()
                     .orderItemId(item.getId())
                     .productId(item.getProduct().getId())
+                    .variantId(item.getVariant() != null ? item.getVariant().getId() : null)
+                    .colorName(item.getColorName())
                     .productSlug(item.getProduct().getSlug())
                     .productName(item.getProductName())
                     .productImageUrl(item.getProductImageUrl())

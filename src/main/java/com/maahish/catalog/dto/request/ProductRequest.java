@@ -2,6 +2,7 @@ package com.maahish.catalog.dto.request;
 
 import com.maahish.catalog.entity.Product;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 
@@ -38,4 +39,7 @@ public class ProductRequest {
     private Boolean bestSeller;
     private Boolean latestArrival;
     private List<ProductImageRequest> images;
+
+    @Valid
+    private List<ProductVariantRequest> variants;
 }

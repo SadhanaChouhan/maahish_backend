@@ -23,6 +23,7 @@ public interface OrderMapper {
 
     @Mapping(target = "productId", source = "product.id")
     @Mapping(target = "productSlug", source = "product.slug")
+    @Mapping(target = "variantId", source = "variant.id")
     OrderItemResponse toOrderItemResponse(OrderItem item);
 
     @Mapping(target = "customer", source = "user")

@@ -9,8 +9,10 @@ import com.maahish.cart.dto.response.CartItemResponse;
 import com.maahish.cart.repository.CartRepository;
 import com.maahish.cart.dto.response.CartResponse;
 import com.maahish.catalog.entity.Product;
+import com.maahish.catalog.entity.ProductVariant;
 import com.maahish.catalog.mapper.ProductMapper;
 import com.maahish.catalog.service.ProductStockService;
+import com.maahish.catalog.util.VariantPricing;
 import com.maahish.catalog.repository.ProductRepository;
 import com.maahish.catalog.enums.ProductStatus;
 import com.maahish.common.exception.ResourceNotFoundException;
@@ -50,16 +52,17 @@ public class CartServiceImpl implements CartService {
         shoppingAccessValidator.requireCustomer(userId);
         Cart cart = getOrCreateCart(userId);
         Product product = getActiveProduct(request.getProductId());
-        validateStock(product, request.getQuantity());
+        ProductVariant variant = resolveVariant(product, request.getVariantId());
+        validateLineStock(product, variant, request.getQuantity());
 
-        CartItem item = cartItemRepository.findByCartAndProduct(cart, product)
-                .orElse(null);
+        CartItem item = findExistingItem(cart, product, variant);
         if (item != null) {
             return toCartResponse(cart);
         }
         item = CartItem.builder()
                 .cart(cart)
                 .product(product)
+                .variant(variant)
                 .quantity(request.getQuantity())
                 .build();
         cart.getItems().add(item);
@@ -76,8 +79,20 @@ public class CartServiceImpl implements CartService {
                 .filter(ci -> ci.getCart().getId().equals(cart.getId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Cart item not found"));
         Product product = getActiveProduct(request.getProductId());
-        validateStock(product, request.getQuantity());
+        Long variantId = request.getVariantId() != null
+                ? request.getVariantId()
+                : (item.getVariant() != null ? item.getVariant().getId() : null);
+        ProductVariant variant = resolveVariant(product, variantId);
+        validateLineStock(product, variant, request.getQuantity());
+        if (variant != null) {
+            cartItemRepository.findByCartAndVariant(cart, variant)
+                    .filter(existing -> !existing.getId().equals(item.getId()))
+                    .ifPresent(existing -> {
+                        throw new BadRequestException("This colour is already in your cart");
+                    });
+        }
         item.setProduct(product);
+        item.setVariant(variant);
         item.setQuantity(request.getQuantity());
         cartRepository.save(cart);
         return toCartResponse(cart);
@@ -124,8 +139,37 @@ public class CartServiceImpl implements CartService {
         return product;
     }
 
-    private void validateStock(Product product, int quantity) {
-        int available = ProductStockService.availableStock(product);
+    private ProductVariant resolveVariant(Product product, Long variantId) {
+        if (product.getVariants() == null || product.getVariants().isEmpty()) {
+            return null;
+        }
+        if (VariantPricing.activeVariants(product).isEmpty()) {
+            throw new BadRequestException("This product is not available");
+        }
+        if (variantId == null) {
+            ProductVariant fallback = VariantPricing.defaultSellable(product);
+            if (fallback == null) {
+                throw new BadRequestException("Please select a colour");
+            }
+            return fallback;
+        }
+        return VariantPricing.activeVariants(product).stream()
+                .filter(variant -> variantId.equals(variant.getId()))
+                .findFirst()
+                .orElseThrow(() -> new BadRequestException("Selected colour is not available"));
+    }
+
+    private CartItem findExistingItem(Cart cart, Product product, ProductVariant variant) {
+        if (variant != null) {
+            return cartItemRepository.findByCartAndVariant(cart, variant).orElse(null);
+        }
+        return cartItemRepository.findByCartAndProduct(cart, product).orElse(null);
+    }
+
+    private void validateLineStock(Product product, ProductVariant variant, int quantity) {
+        int available = variant != null
+                ? VariantPricing.available(variant)
+                : ProductStockService.availableStock(product);
         if (available < quantity) {
             throw new BadRequestException("Insufficient stock. Available: " + available);
         }
@@ -150,18 +194,28 @@ public class CartServiceImpl implements CartService {
 
     private CartItemResponse toItemResponse(CartItem item) {
         Product product = item.getProduct();
-        String imageUrl = productMapper.toSummary(product).getPrimaryImageUrl();
-        BigDecimal unitPrice = product.getSellingPrice();
+        ProductVariant variant = item.getVariant();
+        String imageUrl = variant != null && VariantPricing.primaryImageUrl(variant) != null
+                ? VariantPricing.primaryImageUrl(variant)
+                : productMapper.toSummary(product).getPrimaryImageUrl();
+        BigDecimal unitPrice = variant != null
+                ? VariantPricing.sellingPrice(product, variant)
+                : product.getSellingPrice();
+        int available = variant != null
+                ? VariantPricing.available(variant)
+                : ProductStockService.availableStock(product);
         return CartItemResponse.builder()
                 .id(item.getId())
                 .productId(product.getId())
+                .variantId(variant != null ? variant.getId() : null)
+                .colorName(variant != null ? variant.getColorName() : product.getColor())
                 .productName(product.getName())
                 .productSlug(product.getSlug())
                 .imageUrl(imageUrl)
                 .quantity(item.getQuantity())
                 .unitPrice(unitPrice)
                 .lineTotal(unitPrice.multiply(BigDecimal.valueOf(item.getQuantity())))
-                .availableStock(ProductStockService.availableStock(product))
+                .availableStock(available)
                 .build();
     }
 }

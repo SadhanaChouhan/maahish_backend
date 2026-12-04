@@ -20,6 +20,7 @@ public class AdminOrderBreakdownItemResponse {
     private Long productId;
     private String productSlug;
     private String productName;
+    private String colorName;
     private String productImageUrl;
     private Integer qty;
     private BigDecimal price;

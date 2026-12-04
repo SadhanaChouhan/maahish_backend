@@ -43,6 +43,7 @@ public class ProductDetailResponse {
     private CategoryResponse category;
     private ProductSellerDisplayResponse seller;
     private List<ProductImageResponse> images;
+    private List<ProductVariantResponse> variants;
     private List<ReviewResponse> reviews;
     private List<ProductSummaryResponse> relatedProducts;
     private List<ProductSummaryResponse> completeTheLook;

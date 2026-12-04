@@ -15,6 +15,8 @@ public class SellerOrderItemResponse {
 
     private Long orderItemId;
     private Long productId;
+    private Long variantId;
+    private String colorName;
     private String productSlug;
     private String productName;
     private String productImageUrl;

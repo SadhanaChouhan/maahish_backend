@@ -10,6 +10,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Data
 @Builder
@@ -34,6 +35,9 @@ public class ProductSummaryResponse {
     private InventoryStatus inventoryStatus;
     private Integer stock;
     private String primaryImageUrl;
+    private Integer variantCount;
+    private Long defaultVariantId;
+    private List<String> colors;
     private CategoryResponse category;
     private SellerSummaryResponse seller;
 }

@@ -35,7 +35,14 @@ public class ShippingCalculationService {
     private final OrderRepository orderRepository;
     private final ProductMapper productMapper;
 
-    public record CheckoutLine(Product product, int quantity) {}
+    public record CheckoutLine(
+            Product product,
+            int quantity,
+            BigDecimal unitPrice,
+            String imageUrl,
+            Long variantId,
+            String colorName
+    ) {}
 
     @Transactional(readOnly = true)
     public ShippingCalculationResponse calculate(User user, Address address, List<CheckoutLine> lines) {
@@ -74,15 +81,20 @@ public class ShippingCalculationService {
         List<CheckoutSummaryItemResponse> items = new ArrayList<>();
         for (CheckoutLine line : lines) {
             Product product = line.product();
-            BigDecimal unitPrice = product.getSellingPrice();
+            BigDecimal unitPrice = line.unitPrice() != null ? line.unitPrice() : product.getSellingPrice();
             BigDecimal lineTotal = unitPrice.multiply(BigDecimal.valueOf(line.quantity()));
             Seller seller = product.getSeller();
+            String imageUrl = line.imageUrl() != null
+                    ? line.imageUrl()
+                    : productMapper.toSummary(product).getPrimaryImageUrl();
 
             items.add(CheckoutSummaryItemResponse.builder()
                     .productId(product.getId())
+                    .variantId(line.variantId())
+                    .colorName(line.colorName())
                     .productName(product.getName())
                     .sellerName(seller != null ? seller.getBusinessName() : AppConstants.BRAND_NAME)
-                    .imageUrl(productMapper.toSummary(product).getPrimaryImageUrl())
+                    .imageUrl(imageUrl)
                     .quantity(line.quantity())
                     .unitPrice(unitPrice)
                     .lineTotal(lineTotal)

@@ -49,4 +49,6 @@ public interface ProductService {
     ProductDetailResponse updateProductForSeller(Seller seller, Long productId, ProductRequest request);
 
     void deleteProductForSeller(Seller seller, Long productId);
+
+    ProductDetailResponse setVariantActive(Long productId, Long variantId, boolean active);
 }

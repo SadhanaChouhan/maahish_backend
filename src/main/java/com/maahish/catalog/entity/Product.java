@@ -113,6 +113,11 @@ public class Product extends AuditableEntity {
     @Builder.Default
     private List<ProductImage> images = new ArrayList<>();
 
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL)
+    @org.hibernate.annotations.BatchSize(size = 32)
+    @Builder.Default
+    private List<ProductVariant> variants = new ArrayList<>();
+
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<Review> reviews = new ArrayList<>();

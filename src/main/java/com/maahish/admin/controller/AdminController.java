@@ -26,6 +26,7 @@ import com.maahish.order.service.OrderService;
 import com.maahish.order.enums.OrderStatus;
 import com.maahish.common.dto.response.PageResponse;
 import com.maahish.catalog.entity.Product;
+import com.maahish.catalog.dto.request.VariantActiveRequest;
 import com.maahish.catalog.dto.response.ProductDetailResponse;
 import com.maahish.catalog.service.ProductService;
 import com.maahish.catalog.enums.ProductStatus;
@@ -132,6 +133,17 @@ public class AdminController {
     public ResponseEntity<ApiResponse<Void>> deleteProduct(@PathVariable Long id) {
         productService.adminRemoveProduct(id);
         return ResponseEntity.ok(ApiResponse.success("Product removed"));
+    }
+
+    @PatchMapping("/products/{productId}/variants/{variantId}")
+    @Operation(summary = "Activate or deactivate a product colour variant")
+    public ResponseEntity<ApiResponse<ProductDetailResponse>> updateVariantStatus(
+            @PathVariable Long productId,
+            @PathVariable Long variantId,
+            @Valid @RequestBody VariantActiveRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(
+                "Variant updated",
+                productService.setVariantActive(productId, variantId, request.getActive())));
     }
 
     @PatchMapping("/products/{id}/hide")

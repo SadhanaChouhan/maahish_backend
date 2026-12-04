@@ -15,6 +15,8 @@ public class CartItemResponse {
 
     private Long id;
     private Long productId;
+    private Long variantId;
+    private String colorName;
     private String productName;
     private String productSlug;
     private String imageUrl;

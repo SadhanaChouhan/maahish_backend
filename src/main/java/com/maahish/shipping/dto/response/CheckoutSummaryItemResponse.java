@@ -14,6 +14,8 @@ import java.math.BigDecimal;
 public class CheckoutSummaryItemResponse {
 
     private Long productId;
+    private Long variantId;
+    private String colorName;
     private String productName;
     private String sellerName;
     private String imageUrl;

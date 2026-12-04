@@ -2,6 +2,7 @@ package com.maahish.catalog.entity;
 
 import com.maahish.common.exception.BadRequestException;
 import com.maahish.catalog.repository.ProductRepository;
+import com.maahish.catalog.repository.ProductVariantRepository;
 import com.maahish.catalog.enums.ProductStatus;
 import com.maahish.catalog.service.ProductStockService;
 
@@ -21,6 +22,7 @@ import static org.mockito.Mockito.*;
 class ProductStockServiceTest {
 
     @Mock private ProductRepository productRepository;
+    @Mock private ProductVariantRepository productVariantRepository;
     @InjectMocks private ProductStockService productStockService;
 
     @Test

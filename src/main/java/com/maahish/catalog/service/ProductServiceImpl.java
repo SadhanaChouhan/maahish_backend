@@ -15,7 +15,6 @@ import com.maahish.common.util.PaginationUtil;
 import com.maahish.catalog.entity.Product;
 import com.maahish.catalog.dto.response.ProductDetailResponse;
 import com.maahish.catalog.entity.ProductImage;
-import com.maahish.catalog.dto.request.ProductImageRequest;
 import com.maahish.catalog.mapper.ProductMapper;
 import com.maahish.catalog.repository.ProductRepository;
 import com.maahish.catalog.dto.request.ProductRequest;
@@ -43,10 +42,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -64,6 +60,7 @@ public class ProductServiceImpl implements ProductService {
     private final SellerMapper sellerMapper;
     private final ShoppingAccessValidator shoppingAccessValidator;
     private final OrderItemRepository orderItemRepository;
+    private final ProductVariantService productVariantService;
 
     @Override
     @Transactional(readOnly = true)
@@ -176,13 +173,14 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional
     public ProductDetailResponse createProductForSeller(Seller seller, ProductRequest request) {
-        Product product = mapSellerProductRequest(new Product(), request);
+        Product product = new Product();
         product.setProductCode(CodeGenerator.generateProductCode());
         product.setSlug(generateUniqueSlug(request.getName()));
-        product.setSellingPrice(calculateSellingPrice(request.getPrice(), request.getDiscount()));
         product.setSeller(seller);
         product.setBrand(seller.getBusinessName());
         product.setStatus(ProductStatus.ACTIVE);
+        mapSellerProductRequest(product, request);
+        product.setSellingPrice(calculateSellingPrice(request.getPrice(), request.getDiscount()));
         product = productRepository.save(product);
         return buildProductDetail(product);
     }
@@ -210,6 +208,13 @@ public class ProductServiceImpl implements ProductService {
         deleteCloudinaryImages(product.getImages());
         product.setStatus(ProductStatus.DISCONTINUED);
         productRepository.save(product);
+    }
+
+    @Override
+    @Transactional
+    public ProductDetailResponse setVariantActive(Long productId, Long variantId, boolean active) {
+        Product product = productVariantService.setVariantActive(productId, variantId, active);
+        return buildProductDetail(product);
     }
 
     @Override
@@ -312,55 +317,8 @@ public class ProductServiceImpl implements ProductService {
             product.setFabricType(null);
         }
 
-        if (request.getImages() != null) {
-            syncProductImages(product, request.getImages());
-        }
+        productVariantService.applyCatalogUpdate(product, request);
         return product;
-    }
-
-    private void syncProductImages(Product product, List<ProductImageRequest> imageRequests) {
-        List<ProductImage> existingImages = new ArrayList<>(product.getImages());
-        Set<String> retainedUrls = new HashSet<>();
-
-        for (ProductImageRequest imgReq : imageRequests) {
-            if (imgReq.getImageUrl() != null) {
-                retainedUrls.add(imgReq.getImageUrl().trim());
-            }
-        }
-
-        for (ProductImage existing : existingImages) {
-            if (!retainedUrls.contains(existing.getImageUrl())) {
-                cloudinaryService.deleteImage(existing.getImagePublicId());
-            }
-        }
-
-        product.getImages().clear();
-        int order = 0;
-        for (ProductImageRequest imgReq : imageRequests) {
-            if (imgReq.getImageUrl() == null || imgReq.getImageUrl().isBlank()) {
-                continue;
-            }
-            ProductImage image = ProductImage.builder()
-                    .product(product)
-                    .imageUrl(imgReq.getImageUrl().trim())
-                    .imagePublicId(resolveImagePublicId(imgReq, existingImages))
-                    .isPrimary(imgReq.getIsPrimary() != null ? imgReq.getIsPrimary() : order == 0)
-                    .sortOrder(imgReq.getSortOrder() != null ? imgReq.getSortOrder() : order++)
-                    .build();
-            product.getImages().add(image);
-        }
-    }
-
-    private String resolveImagePublicId(ProductImageRequest request, List<ProductImage> existingImages) {
-        if (request.getImagePublicId() != null && !request.getImagePublicId().isBlank()) {
-            return request.getImagePublicId().trim();
-        }
-        for (ProductImage existing : existingImages) {
-            if (existing.getImageUrl().equals(request.getImageUrl()) && existing.getImagePublicId() != null) {
-                return existing.getImagePublicId();
-            }
-        }
-        return cloudinaryService.extractPublicIdFromUrl(request.getImageUrl());
     }
 
     private void deleteCloudinaryImages(List<ProductImage> images) {
