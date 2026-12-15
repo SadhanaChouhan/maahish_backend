@@ -21,12 +21,12 @@ public class ProductRequest {
     @DecimalMin(value = "0.01", message = "Price must be greater than 0")
     private BigDecimal price;
 
-    @DecimalMin(value = "0.00")
+    @DecimalMin(value = "0.00", message = "Discount cannot be negative")
     @DecimalMax(value = "100.00")
     private BigDecimal discount;
 
     @NotNull(message = "Stock is required")
-    @Min(0)
+    @Min(value = 0, message = "Stock cannot be negative")
     private Integer stock;
 
     private Long categoryId;
@@ -38,6 +38,7 @@ public class ProductRequest {
     private String image360Url;
     private Boolean bestSeller;
     private Boolean latestArrival;
+    @Valid
     private List<ProductImageRequest> images;
 
     @Valid

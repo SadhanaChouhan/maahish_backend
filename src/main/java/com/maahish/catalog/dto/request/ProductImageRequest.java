@@ -1,5 +1,6 @@
 package com.maahish.catalog.dto.request;
 
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
@@ -12,5 +13,7 @@ public class ProductImageRequest {
     private String imagePublicId;
 
     private Boolean isPrimary;
+
+    @Min(value = 0, message = "Sort order cannot be negative")
     private Integer sortOrder;
 }

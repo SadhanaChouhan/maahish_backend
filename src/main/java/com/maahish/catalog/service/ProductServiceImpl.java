@@ -104,6 +104,12 @@ public class ProductServiceImpl implements ProductService {
     public PageResponse<ProductSummaryResponse> searchProducts(
             String keyword, Long categoryId, Long fabricTypeId, String color, String occasion,
             BigDecimal minPrice, BigDecimal maxPrice, String sortBy, String sortDir, int page, int size) {
+        if (minPrice != null && minPrice.signum() < 0) {
+            throw new BadRequestException("Minimum price cannot be negative");
+        }
+        if (maxPrice != null && maxPrice.signum() < 0) {
+            throw new BadRequestException("Maximum price cannot be negative");
+        }
 
         Pageable pageable = PaginationUtil.createPageable(page, size, sortBy, sortDir);
         Page<Product> result = productRepository.searchProducts(

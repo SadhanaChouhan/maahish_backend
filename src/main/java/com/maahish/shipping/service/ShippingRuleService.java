@@ -94,6 +94,13 @@ public class ShippingRuleService {
         if (request.getShippingCharge().compareTo(BigDecimal.ZERO) < 0) {
             throw new BadRequestException("Shipping charge cannot be negative");
         }
+        if (request.getMinimumOrderAmount() != null
+                && request.getMinimumOrderAmount().compareTo(BigDecimal.ZERO) < 0) {
+            throw new BadRequestException("Minimum order amount cannot be negative");
+        }
+        if (request.getPriority() != null && request.getPriority() < 0) {
+            throw new BadRequestException("Priority cannot be negative");
+        }
         if (request.getRuleType() == ShippingRuleType.MINIMUM_ORDER_FREE
                 && (request.getMinimumOrderAmount() == null
                 || request.getMinimumOrderAmount().compareTo(BigDecimal.ZERO) <= 0)) {
