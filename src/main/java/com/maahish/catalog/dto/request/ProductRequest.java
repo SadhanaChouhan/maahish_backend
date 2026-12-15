@@ -18,7 +18,7 @@ public class ProductRequest {
     private String description;
 
     @NotNull(message = "Price is required")
-    @DecimalMin(value = "0.01", message = "Price must be greater than 0")
+    @DecimalMin(value = "1500", message = "Price must be greater than 0")
     private BigDecimal price;
 
     @DecimalMin(value = "0.00", message = "Discount cannot be negative")
@@ -26,7 +26,7 @@ public class ProductRequest {
     private BigDecimal discount;
 
     @NotNull(message = "Stock is required")
-    @Min(value = 0, message = "Stock cannot be negative")
+    @Min(value = 1, message = "Stock cannot be negative")
     private Integer stock;
 
     private Long categoryId;
