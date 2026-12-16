@@ -35,6 +35,7 @@ import com.maahish.user.entity.User;
 import com.maahish.user.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -44,6 +45,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ProductServiceImpl implements ProductService {
@@ -180,7 +182,9 @@ public class ProductServiceImpl implements ProductService {
     @Transactional
     public ProductDetailResponse createProductForSeller(Seller seller, ProductRequest request) {
         Product product = new Product();
-        product.setProductCode(CodeGenerator.generateProductCode());
+        String productCode = CodeGenerator.generateProductCode();
+        log.info("productCode on product create from seller {} ", productCode);
+        product.setProductCode(productCode);
         product.setSlug(generateUniqueSlug(request.getName()));
         product.setSeller(seller);
         product.setBrand(seller.getBusinessName());
