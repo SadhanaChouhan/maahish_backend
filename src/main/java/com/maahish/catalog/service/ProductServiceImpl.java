@@ -25,7 +25,9 @@ import com.maahish.common.exception.ResourceNotFoundException;
 import com.maahish.catalog.entity.Review;
 import com.maahish.catalog.repository.ReviewRepository;
 import com.maahish.catalog.dto.request.ReviewRequest;
+import com.maahish.catalog.dto.response.AdminReviewResponse;
 import com.maahish.catalog.dto.response.ReviewResponse;
+import com.maahish.common.dto.response.FileUploadResponse;
 import com.maahish.seller.entity.Seller;
 import com.maahish.seller.mapper.SellerMapper;
 import com.maahish.common.util.SlugUtil;
@@ -40,6 +42,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -157,14 +160,7 @@ public class ProductServiceImpl implements ProductService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        if (reviewRepository.existsByProductAndUser(product, user)) {
-            throw new BadRequestException("You have already reviewed this product");
-        }
-
-        if (!orderItemRepository.existsDeliveredPurchaseByUserAndProduct(userId, productId)) {
-            throw new BadRequestException(
-                    "You can only review products from delivered orders in your account");
-        }
+        assertEligibleToReview(product, user);
 
         Review review = Review.builder()
                 .product(product)
@@ -172,9 +168,49 @@ public class ProductServiceImpl implements ProductService {
                 .rating(request.getRating())
                 .comment(request.getComment())
                 .photoUrl(request.getPhotoUrl())
-                .approved(true)
+                .approved(false)
                 .build();
         reviewRepository.save(review);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public FileUploadResponse uploadReviewPhoto(Long productId, Long userId, MultipartFile file) {
+        Product product = loadVisibleProduct(productId);
+        User user = loadCustomer(userId);
+        assertEligibleToReview(product, user);
+        return cloudinaryService.uploadReviewPhoto(file);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<AdminReviewResponse> listReviewsForAdmin(boolean approved, int page, int size) {
+        Pageable pageable = PaginationUtil.createPageable(page, size, "createdAt", approved ? "desc" : "asc");
+        Page<Review> result = reviewRepository.findByApproved(approved, pageable);
+        return PageMapper.toPageResponse(result, this::toAdminReview);
+    }
+
+    @Override
+    @Transactional
+    public void setReviewApproval(Long reviewId, boolean approved) {
+        Review review = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new ResourceNotFoundException("Review not found"));
+        if (Boolean.valueOf(approved).equals(review.getApproved())) {
+            return;
+        }
+        review.setApproved(approved);
+        reviewRepository.saveAndFlush(review);
+        updateProductRating(review.getProduct());
+    }
+
+    @Override
+    @Transactional
+    public void deleteReview(Long reviewId) {
+        Review review = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new ResourceNotFoundException("Review not found"));
+        Product product = review.getProduct();
+        reviewRepository.delete(review);
+        reviewRepository.flush();
         updateProductRating(product);
     }
 
@@ -337,13 +373,54 @@ public class ProductServiceImpl implements ProductService {
         }
     }
 
+    private Product loadVisibleProduct(Long productId) {
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
+        assertVisibleToCustomers(product);
+        return product;
+    }
+
+    private User loadCustomer(Long userId) {
+        shoppingAccessValidator.requireCustomer(userId);
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+    }
+
+    private void assertEligibleToReview(Product product, User user) {
+        if (reviewRepository.existsByProductAndUser(product, user)) {
+            throw new BadRequestException("You have already reviewed this product");
+        }
+        if (!orderItemRepository.existsDeliveredPurchaseByUserAndProduct(user.getId(), product.getId())) {
+            throw new BadRequestException(
+                    "You can only review products from delivered orders in your account");
+        }
+    }
+
+    private AdminReviewResponse toAdminReview(Review review) {
+        return AdminReviewResponse.builder()
+                .id(review.getId())
+                .productId(review.getProduct().getId())
+                .productName(review.getProduct().getName())
+                .rating(review.getRating())
+                .comment(review.getComment())
+                .photoUrl(review.getPhotoUrl())
+                .userName(review.getUser() != null ? review.getUser().getName() : null)
+                .approved(Boolean.TRUE.equals(review.getApproved()))
+                .createdAt(review.getCreatedAt())
+                .build();
+    }
+
     private void updateProductRating(Product product) {
-        List<Review> reviews = reviewRepository.findByProductAndApprovedTrueOrderByCreatedAtDesc(
-                product, PaginationUtil.createPageable(0, 1000, "createdAt", "desc")).getContent();
-        if (reviews.isEmpty()) return;
-        double avg = reviews.stream().mapToInt(Review::getRating).average().orElse(0);
-        product.setRating(BigDecimal.valueOf(avg).setScale(2, RoundingMode.HALF_UP));
-        product.setReviewCount(reviews.size());
+        ReviewRepository.ApprovedRatingSummary stats = reviewRepository.summarizeApproved(product.getId());
+        long count = stats == null || stats.getReviewCount() == null ? 0 : stats.getReviewCount();
+        if (count == 0) {
+            product.setRating(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+            product.setReviewCount(0);
+        } else {
+            double average = stats.getAverageRating() == null ? 0 : stats.getAverageRating();
+            product.setRating(BigDecimal.valueOf(average).setScale(2, RoundingMode.HALF_UP));
+            product.setReviewCount(Math.toIntExact(count));
+        }
         productRepository.save(product);
     }
 

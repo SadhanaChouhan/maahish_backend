@@ -23,15 +23,16 @@ import com.maahish.common.enums.UserRole;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.PageImpl;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -100,13 +101,34 @@ class ProductServiceImplReviewTest {
         when(userRepository.findById(10L)).thenReturn(Optional.of(user));
         when(reviewRepository.existsByProductAndUser(product, user)).thenReturn(false);
         when(orderItemRepository.existsDeliveredPurchaseByUserAndProduct(10L, 1L)).thenReturn(true);
-        when(reviewRepository.findByProductAndApprovedTrueOrderByCreatedAtDesc(any(), any()))
-                .thenReturn(new PageImpl<>(List.of(
-                        Review.builder().rating(5).approved(true).build())));
 
         productService.addReview(1L, 10L, request);
 
-        verify(reviewRepository).save(any(Review.class));
+        ArgumentCaptor<Review> saved = ArgumentCaptor.forClass(Review.class);
+        verify(reviewRepository).save(saved.capture());
+        assertFalse(saved.getValue().getApproved());
+        assertEquals(5, saved.getValue().getRating());
+        verify(productRepository, never()).save(any());
+        verify(reviewRepository, never()).summarizeApproved(any());
+    }
+
+    @Test
+    void setReviewApproval_updatesAverageFromEveryApprovedReview() {
+        Product product = Product.builder()
+                .id(1L).name("Saree").rating(BigDecimal.ZERO).reviewCount(0).build();
+        Review review = Review.builder()
+                .id(4L).product(product).rating(4).approved(false).build();
+        ReviewRepository.ApprovedRatingSummary stats = mock(ReviewRepository.ApprovedRatingSummary.class);
+        when(stats.getReviewCount()).thenReturn(2L);
+        when(stats.getAverageRating()).thenReturn(4.5d);
+        when(reviewRepository.findById(4L)).thenReturn(Optional.of(review));
+        when(reviewRepository.summarizeApproved(1L)).thenReturn(stats);
+
+        productService.setReviewApproval(4L, true);
+
+        assertEquals(Boolean.TRUE, review.getApproved());
+        assertEquals(new BigDecimal("4.50"), product.getRating());
+        assertEquals(2, product.getReviewCount());
         verify(productRepository).save(product);
     }
 }

@@ -7,7 +7,10 @@ import com.maahish.catalog.dto.request.ProductRequest;
 import com.maahish.catalog.enums.ProductStatus;
 import com.maahish.catalog.dto.response.ProductSummaryResponse;
 import com.maahish.catalog.dto.request.ReviewRequest;
+import com.maahish.catalog.dto.response.AdminReviewResponse;
+import com.maahish.common.dto.response.FileUploadResponse;
 import com.maahish.seller.entity.Seller;
+import org.springframework.web.multipart.MultipartFile;
 
 
 
@@ -38,6 +41,14 @@ public interface ProductService {
     ProductDetailResponse getCustomerProductById(Long id);
 
     void addReview(Long productId, Long userId, ReviewRequest request);
+
+    FileUploadResponse uploadReviewPhoto(Long productId, Long userId, MultipartFile file);
+
+    PageResponse<AdminReviewResponse> listReviewsForAdmin(boolean approved, int page, int size);
+
+    void setReviewApproval(Long reviewId, boolean approved);
+
+    void deleteReview(Long reviewId);
 
     void adminRemoveProduct(Long id);
 

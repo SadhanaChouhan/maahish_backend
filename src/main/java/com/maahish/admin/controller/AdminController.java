@@ -26,7 +26,9 @@ import com.maahish.order.service.OrderService;
 import com.maahish.order.enums.OrderStatus;
 import com.maahish.common.dto.response.PageResponse;
 import com.maahish.catalog.entity.Product;
+import com.maahish.catalog.dto.request.ReviewApprovalRequest;
 import com.maahish.catalog.dto.request.VariantActiveRequest;
+import com.maahish.catalog.dto.response.AdminReviewResponse;
 import com.maahish.catalog.dto.response.ProductDetailResponse;
 import com.maahish.catalog.service.ProductService;
 import com.maahish.catalog.enums.ProductStatus;
@@ -403,6 +405,35 @@ public class AdminController {
             @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page,
             @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_SIZE) int size) {
         return ResponseEntity.ok(ApiResponse.success(settlementService.adminListSettlements(status, sellerId, page, size)));
+    }
+
+    @GetMapping("/reviews")
+    @Operation(summary = "List reviews awaiting approval or already approved")
+    public ResponseEntity<ApiResponse<PageResponse<AdminReviewResponse>>> listReviews(
+            @RequestParam(defaultValue = "false") boolean approved,
+            @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_NUMBER) int page,
+            @RequestParam(defaultValue = AppConstants.DEFAULT_PAGE_SIZE) int size) {
+        return ResponseEntity.ok(ApiResponse.success(
+                productService.listReviewsForAdmin(approved, page, size)));
+    }
+
+    @PatchMapping("/reviews/{id}/approval")
+    @Operation(summary = "Approve or unapprove a product review")
+    public ResponseEntity<ApiResponse<Void>> setReviewApproval(
+            @PathVariable Long id,
+            @Valid @RequestBody ReviewApprovalRequest request) {
+        productService.setReviewApproval(id, request.getApproved());
+        String message = Boolean.TRUE.equals(request.getApproved())
+                ? "Review approved"
+                : "Review hidden from the product page";
+        return ResponseEntity.ok(ApiResponse.success(message, null));
+    }
+
+    @DeleteMapping("/reviews/{id}")
+    @Operation(summary = "Delete a product review")
+    public ResponseEntity<ApiResponse<Void>> deleteReview(@PathVariable Long id) {
+        productService.deleteReview(id);
+        return ResponseEntity.ok(ApiResponse.success("Review deleted", null));
     }
 
     @PatchMapping("/settlements/{id}/status")

@@ -2,14 +2,11 @@ package com.maahish.catalog.controller;
 
 import com.maahish.common.dto.response.ApiResponse;
 import com.maahish.common.constants.AppConstants;
-import com.maahish.infrastructure.storage.service.CloudinaryService;
 import com.maahish.common.dto.response.FileUploadResponse;
 import com.maahish.common.dto.response.PageResponse;
-import com.maahish.catalog.entity.Product;
 import com.maahish.catalog.dto.response.ProductDetailResponse;
 import com.maahish.catalog.service.ProductService;
 import com.maahish.catalog.dto.response.ProductSummaryResponse;
-import com.maahish.catalog.entity.Review;
 import com.maahish.catalog.dto.request.ReviewRequest;
 import com.maahish.common.security.SecurityUtil;
 
@@ -35,7 +32,6 @@ import java.math.BigDecimal;
 public class ProductController {
 
     private final ProductService productService;
-    private final CloudinaryService cloudinaryService;
 
     @GetMapping
     @Operation(summary = "Search and filter products")
@@ -73,12 +69,13 @@ public class ProductController {
 
     @PostMapping(value = "/reviews/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('USER')")
-    @Operation(summary = "Upload a photo for a product review")
+    @Operation(summary = "Upload a review photo after a delivered purchase")
     public ResponseEntity<ApiResponse<FileUploadResponse>> uploadReviewPhoto(
-            @RequestParam("file") MultipartFile file) {
-        SecurityUtil.getCurrentUserId();
+            @RequestParam("file") MultipartFile file,
+            @RequestParam Long productId) {
         return ResponseEntity.ok(ApiResponse.success(
-                "Review photo uploaded", cloudinaryService.uploadReviewPhoto(file)));
+                "Review photo uploaded",
+                productService.uploadReviewPhoto(productId, SecurityUtil.getCurrentUserId(), file)));
     }
 
     @PostMapping("/{id}/reviews")
@@ -89,6 +86,6 @@ public class ProductController {
             @Valid @RequestBody ReviewRequest request) {
         productService.addReview(id, SecurityUtil.getCurrentUserId(), request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success("Review submitted successfully"));
+                .body(ApiResponse.success("Review submitted and will appear after approval"));
     }
 }
