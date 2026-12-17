@@ -72,6 +72,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -149,7 +150,8 @@ public class OrderServiceImpl implements OrderService {
         ShippingCalculationResponse shipping = calculateShipping(user, address, lines);
         String checkoutReference = UUID.randomUUID().toString().replace("-", "");
         boolean buyNow = isBuyNowCheckout(request);
-        LocalDateTime expiresAt = LocalDateTime.now().plusMinutes(CHECKOUT_EXPIRY_MINUTES);
+        LocalDateTime expiresAt = LocalDateTime.now(ZoneOffset.UTC)
+                .plusMinutes(CHECKOUT_EXPIRY_MINUTES);
 
         List<CheckoutLine> reservedLines = new ArrayList<>();
         try {
@@ -203,7 +205,7 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+//    @Transactional(readOnly = true)
     public PaymentResponse resumePayment(Long userId, String checkoutReference) {
         shoppingAccessValidator.requireCustomer(userId);
         if (checkoutReference == null || checkoutReference.isBlank()) {
@@ -220,7 +222,7 @@ public class OrderServiceImpl implements OrderService {
         if (pendingCheckout.getStatus() != PendingCheckoutStatus.PENDING) {
             throw new BadRequestException("Checkout session is no longer valid. Please start checkout again.");
         }
-        if (pendingCheckout.getExpiresAt().isBefore(LocalDateTime.now())) {
+        if (pendingCheckout.getExpiresAt().isBefore(LocalDateTime.now(ZoneOffset.UTC))) {
             expireCheckoutSession(pendingCheckout);
             pendingCheckoutRepository.save(pendingCheckout);
             throw new BadRequestException("Checkout session has expired. Please start checkout again.");
@@ -354,7 +356,7 @@ public class OrderServiceImpl implements OrderService {
             return FulfillmentResult.rejected("Checkout session is no longer valid");
         }
 
-        boolean latePayment = pendingCheckout.getExpiresAt().isBefore(LocalDateTime.now())
+        boolean latePayment = pendingCheckout.getExpiresAt().isBefore(LocalDateTime.now(ZoneOffset.UTC))
                 || pendingCheckout.getStatus() == PendingCheckoutStatus.EXPIRED;
         if (latePayment) {
             checkoutFlowLogger.fulfillLatePayment(pendingCheckout.getCheckoutReference(), source);

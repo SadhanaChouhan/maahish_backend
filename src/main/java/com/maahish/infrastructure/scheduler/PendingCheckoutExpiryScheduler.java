@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 
 @Slf4j
@@ -28,7 +29,7 @@ public class PendingCheckoutExpiryScheduler {
     @Transactional
     public void expireStaleCheckouts() {
         List<PendingCheckout> expired = pendingCheckoutRepository.findByStatusAndExpiresAtBefore(
-                PendingCheckoutStatus.PENDING, LocalDateTime.now());
+                PendingCheckoutStatus.PENDING, LocalDateTime.now(ZoneOffset.UTC));
         if (expired.isEmpty()) {
             return;
         }
