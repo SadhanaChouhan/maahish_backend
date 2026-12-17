@@ -33,12 +33,19 @@ public class ProductionStartupValidator implements ApplicationRunner {
     @Value("${spring.mail.password:}")
     private String mailPassword;
 
+    @Value("${resend.api-key:}")
+    private String resendApiKey;
+
+    @Value("${resend.from:}")
+    private String resendFrom;
+
     @Override
     public void run(ApplicationArguments args) {
         validateJwtSecret();
         validateRazorpay();
         validateCors();
         validateMail();
+        validateResend();
         validateCloudinary();
         log.info("Production configuration validation passed");
     }
@@ -87,6 +94,19 @@ public class ProductionStartupValidator implements ApplicationRunner {
         }
         if (!StringUtils.hasText(mailPassword)) {
             throw new IllegalStateException("MAIL_PASSWORD must be set in production");
+        }
+    }
+
+    private void validateResend() {
+        if (!StringUtils.hasText(resendApiKey)
+                || resendApiKey.toLowerCase().contains("local_key")
+                || resendApiKey.toLowerCase().contains("your_")) {
+            throw new IllegalStateException(
+                    "RESEND_API_KEY must be the live Resend key in production. Order confirmation email is sent through Resend.");
+        }
+        if (!StringUtils.hasText(resendFrom) || !resendFrom.contains("@")) {
+            throw new IllegalStateException(
+                    "RESEND_FROM must be a verified sender address in production.");
         }
     }
 

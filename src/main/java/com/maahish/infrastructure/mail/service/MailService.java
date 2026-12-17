@@ -268,6 +268,10 @@ public class MailService {
                         "CRITICAL: Failed to send transactional email to {} - {}: {}",
                         to, subject, ex.getMessage(), ex
                 );
+                throw new MailDeliveryException(
+                        "Unable to send order email. The order was saved, but the email was not delivered.",
+                        ex
+                );
 
             } else {
 
