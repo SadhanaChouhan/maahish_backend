@@ -50,10 +50,10 @@ public class RazorpayService {
             options.put("currency", razorpayProperties.getCurrency());
             options.put("receipt", orderNumber);
             options.put("notes", new JSONObject().put("maahish_order", orderNumber));
-            if (expiresAt != null) {
-                long expireBy = expiresAt.atZone(java.time.ZoneId.systemDefault()).toEpochSecond();
-                options.put("expire_by", expireBy);
-            }
+//            if (expiresAt != null) {
+//                long expireBy = expiresAt.atZone(java.time.ZoneId.systemDefault()).toEpochSecond();
+//                options.put("expire_by", expireBy);
+//            }
 
             Order order = client.orders.create(options);
             String razorpayOrderId = order.get("id");
