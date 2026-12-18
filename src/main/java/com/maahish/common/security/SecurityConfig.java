@@ -60,7 +60,7 @@ public class SecurityConfig {
                     }
                     registry
                         .requestMatchers(HttpMethod.GET, "/v1/products/**", "/v1/categories/**", "/v1/fabric-types/**", "/v1/home").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/v1/delivery/**", "/v1/locations/**", "/v1/shipping/offers").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/v1/delivery/**", "/v1/locations/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/v1/orders/track").permitAll()
                         .requestMatchers(HttpMethod.POST, "/v1/sellers/register").permitAll()
                         .requestMatchers(HttpMethod.POST, "/v1/webhooks/**").permitAll()

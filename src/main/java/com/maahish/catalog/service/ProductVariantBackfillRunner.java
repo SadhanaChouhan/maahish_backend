@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.annotation.Order;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -28,12 +29,14 @@ public class ProductVariantBackfillRunner implements ApplicationRunner {
 
     private final ProductRepository productRepository;
     private final CartItemRepository cartItemRepository;
+    private final JdbcTemplate jdbcTemplate;
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
         int created = backfillProducts();
         int carts = backfillCartItems();
+        dropIndexIfExists("cart_items", "uk_cart_product");
         log.info("Product variant backfill finished. defaultVariantsCreated={} cartItemsLinked={}", created, carts);
     }
 
@@ -111,5 +114,20 @@ public class ProductVariantBackfillRunner implements ApplicationRunner {
             sku = sku.substring(0, 80);
         }
         return sku;
+    }
+
+    private void dropIndexIfExists(String table, String index) {
+        Integer count = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*) FROM information_schema.statistics
+                WHERE table_schema = DATABASE() AND table_name = ? AND index_name = ?
+                """,
+                Integer.class,
+                table,
+                index);
+        if (count != null && count > 0) {
+            jdbcTemplate.execute("ALTER TABLE " + table + " DROP INDEX " + index);
+            log.info("Dropped legacy index {}.{}", table, index);
+        }
     }
 }

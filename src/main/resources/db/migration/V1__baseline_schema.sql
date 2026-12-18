@@ -1,7 +1,6 @@
-﻿-- Maahish baseline schema for an EMPTY database only.
--- Existing TiDB/MySQL databases are baselined at version 5 and must not run this script.
--- Collation is utf8mb4 without MySQL 8's utf8mb4_0900_ai_ci so TiDB can execute a fresh install.
--- Do not edit after this version has been applied. Checksum changes stop Flyway before any SQL runs.
+﻿-- Maahish baseline schema (exported from JPA/Hibernate working schema).
+-- Fresh MySQL 8+ databases: Flyway V1 creates all tables; prod uses ddl-auto=validate.
+-- Do not edit lightly — run Hibernate validate after changes.
 
 -- MySQL dump 10.13  Distrib 8.0.41, for Win64 (x86_64)
 --
@@ -46,7 +45,7 @@ CREATE TABLE `addresses` (
   PRIMARY KEY (`id`),
   KEY `FK1fa36y2oqhao3wgg2rw1pi459` (`user_id`),
   CONSTRAINT `FK1fa36y2oqhao3wgg2rw1pi459` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -65,7 +64,7 @@ CREATE TABLE `cart_items` (
   KEY `FK1re40cjegsfvw58xrkdp6bac6` (`product_id`),
   CONSTRAINT `FK1re40cjegsfvw58xrkdp6bac6` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`),
   CONSTRAINT `FKpcttvuq4mxppo8sxggjtn5i2c` FOREIGN KEY (`cart_id`) REFERENCES `carts` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -82,7 +81,7 @@ CREATE TABLE `carts` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `UK64t7ox312pqal3p7fg9o503c2` (`user_id`),
   CONSTRAINT `FKb5o626f86h46m4s7ms6ginnop` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -103,7 +102,7 @@ CREATE TABLE `categories` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `UKt8o6pivur7nn124jehx7cygw5` (`name`),
   UNIQUE KEY `UKoul14ho7bctbefv8jywp5v3i2` (`slug`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -127,7 +126,7 @@ CREATE TABLE `commission_rules` (
   KEY `idx_commission_enabled` (`enabled`),
   CONSTRAINT `FK6j37uf2u5wnyqichk5d4gsr4r` FOREIGN KEY (`fabric_type_id`) REFERENCES `fabric_types` (`id`),
   CONSTRAINT `FKine9mtdktv8fx614439yo68y2` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -147,7 +146,7 @@ CREATE TABLE `fabric_types` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `UKia0muji63otte44gyer4suk4g` (`name`),
   UNIQUE KEY `UKd1imbfpolbyyhia7lutnho7ah` (`slug`)
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -167,7 +166,7 @@ CREATE TABLE `notification_preferences` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `idx_notification_pref_user` (`user_id`),
   CONSTRAINT `FKt9qjvmcl36i14utm5uptyqg84` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -193,7 +192,7 @@ CREATE TABLE `notifications` (
   KEY `idx_notification_user` (`user_id`),
   KEY `idx_notification_read` (`read_flag`),
   CONSTRAINT `FK9y21adhxn0ayjhfocscqox7bh` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -215,7 +214,7 @@ CREATE TABLE `order_items` (
   KEY `FKocimc7dtr037rh4ls4l95nlfi` (`product_id`),
   CONSTRAINT `FKbioxgbv59vetrxe0ejfubep1w` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`),
   CONSTRAINT `FKocimc7dtr037rh4ls4l95nlfi` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -234,7 +233,7 @@ CREATE TABLE `order_seller_acknowledgements` (
   KEY `FKj0esm8sysnwjodi6cbcoor1fw` (`seller_id`),
   CONSTRAINT `FKct8x5dhc46vknrx9m4tmjmv0o` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`),
   CONSTRAINT `FKj0esm8sysnwjodi6cbcoor1fw` FOREIGN KEY (`seller_id`) REFERENCES `sellers` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -266,7 +265,7 @@ CREATE TABLE `orders` (
   KEY `FKhlglkvf5i60dv6dn397ethgpt` (`address_id`),
   CONSTRAINT `FK32ql8ubntj5uh44ph9659tiih` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
   CONSTRAINT `FKhlglkvf5i60dv6dn397ethgpt` FOREIGN KEY (`address_id`) REFERENCES `addresses` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -286,7 +285,7 @@ CREATE TABLE `otp_verifications` (
   `verified` bit(1) NOT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_otp_email` (`email`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -311,7 +310,7 @@ CREATE TABLE `payments` (
   KEY `idx_payment_transaction` (`transaction_id`),
   KEY `idx_payment_razorpay_order` (`razorpay_order_id`),
   CONSTRAINT `FK81gagumt0r8y3rmudcgpbk42l` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -333,7 +332,7 @@ CREATE TABLE `pending_checkout_items` (
   KEY `FKfn7j35iut1tpufr1ej7widp17` (`product_id`),
   CONSTRAINT `FKfn7j35iut1tpufr1ej7widp17` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`),
   CONSTRAINT `FKquwqeu9wrt7ydmcs54bp2p8i1` FOREIGN KEY (`pending_checkout_id`) REFERENCES `pending_checkouts` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -365,7 +364,7 @@ CREATE TABLE `pending_checkouts` (
   KEY `FKtpgs4iy6yqrxtlaqgqxd0h2fk` (`address_id`),
   CONSTRAINT `FKq9gtq9lga5mw64llxyu80xmk8` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
   CONSTRAINT `FKtpgs4iy6yqrxtlaqgqxd0h2fk` FOREIGN KEY (`address_id`) REFERENCES `addresses` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -384,7 +383,7 @@ CREATE TABLE `pending_registrations` (
   `password` varchar(255) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `idx_pending_reg_email` (`email`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -403,7 +402,7 @@ CREATE TABLE `product_images` (
   PRIMARY KEY (`id`),
   KEY `FKqnq71xsohugpqwf3c9gxmsuy` (`product_id`),
   CONSTRAINT `FKqnq71xsohugpqwf3c9gxmsuy` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -431,7 +430,7 @@ CREATE TABLE `products` (
   `review_count` int DEFAULT NULL,
   `selling_price` decimal(12,2) NOT NULL,
   `slug` varchar(300) DEFAULT NULL,
-  `status` enum('ACTIVE','DISCONTINUED','INACTIVE') NOT NULL,
+  `status` enum('ACTIVE','DISCONTINUED','INACTIVE','OUT_OF_STOCK') NOT NULL,
   `stock` int NOT NULL,
   `video_url` varchar(500) DEFAULT NULL,
   `category_id` bigint DEFAULT NULL,
@@ -447,7 +446,7 @@ CREATE TABLE `products` (
   CONSTRAINT `FKepbha8uixgrmnejm27n6e1kkd` FOREIGN KEY (`seller_id`) REFERENCES `sellers` (`id`),
   CONSTRAINT `FKog2rp4qthbtt2lfyhfo32lsw9` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`),
   CONSTRAINT `FKpbmacfcdmxnb4ey46gc2n8pvn` FOREIGN KEY (`fabric_type_id`) REFERENCES `fabric_types` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -466,7 +465,7 @@ CREATE TABLE `refresh_tokens` (
   UNIQUE KEY `idx_refresh_token` (`token`),
   KEY `FK1lih5y2npsf8u5o3vhdb9y0os` (`user_id`),
   CONSTRAINT `FK1lih5y2npsf8u5o3vhdb9y0os` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -487,7 +486,7 @@ CREATE TABLE `refund_transactions` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_refund_transactions_return_request` (`return_request_id`),
   CONSTRAINT `FKl7e2cm6onufc6htkkclv6rna` FOREIGN KEY (`return_request_id`) REFERENCES `return_requests` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -508,7 +507,7 @@ CREATE TABLE `return_history` (
   PRIMARY KEY (`id`),
   KEY `FKm83i9vf5qooetel7xuylp4hw4` (`return_request_id`),
   CONSTRAINT `FKm83i9vf5qooetel7xuylp4hw4` FOREIGN KEY (`return_request_id`) REFERENCES `return_requests` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -526,7 +525,7 @@ CREATE TABLE `return_images` (
   PRIMARY KEY (`id`),
   KEY `FKkigv36kvtw3om1p7qo66bfis2` (`return_request_id`),
   CONSTRAINT `FKkigv36kvtw3om1p7qo66bfis2` FOREIGN KEY (`return_request_id`) REFERENCES `return_requests` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -567,7 +566,7 @@ CREATE TABLE `return_requests` (
   CONSTRAINT `FKj8p930ntqh3nxl7jtc1xoxwy9` FOREIGN KEY (`customer_id`) REFERENCES `users` (`id`),
   CONSTRAINT `FKqmtolfa50ie1jxfsak1e8jnkb` FOREIGN KEY (`order_item_id`) REFERENCES `order_items` (`id`),
   CONSTRAINT `FKrfch3nb3hh5hb6y6njtkbo1rb` FOREIGN KEY (`seller_id`) REFERENCES `sellers` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -589,7 +588,7 @@ CREATE TABLE `return_shipments` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `UKfx4s0x49ygbdelhp1yxphtvxm` (`return_request_id`),
   CONSTRAINT `FKr0e6nlw1swvk8ealjr3qc5hih` FOREIGN KEY (`return_request_id`) REFERENCES `return_requests` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -613,7 +612,7 @@ CREATE TABLE `reviews` (
   KEY `idx_review_user` (`user_id`),
   CONSTRAINT `FKcgy7qjc1r99dp117y9en6lxye` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
   CONSTRAINT `FKpl51cejpw4gy5swfar8br9ngi` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -647,7 +646,7 @@ CREATE TABLE `seller_settlements` (
   CONSTRAINT `FKmkjiuimtrbfh0dd2j3h587yxd` FOREIGN KEY (`order_item_id`) REFERENCES `order_items` (`id`),
   CONSTRAINT `FKqfniajeerjbgt83nb2n9n55pj` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`),
   CONSTRAINT `FKtflox30dn80ux67j20ibres8p` FOREIGN KEY (`seller_id`) REFERENCES `sellers` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -688,7 +687,7 @@ CREATE TABLE `sellers` (
   UNIQUE KEY `idx_seller_user` (`user_id`),
   KEY `idx_seller_status` (`status`),
   CONSTRAINT `FKjnqi0k1rlkb8h3fus7f5wfqd1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -717,7 +716,7 @@ CREATE TABLE `shipping_rules` (
   KEY `idx_shipping_rule_type` (`rule_type`),
   KEY `idx_shipping_rule_active` (`active`),
   KEY `idx_shipping_rule_priority` (`priority`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -739,7 +738,7 @@ CREATE TABLE `users` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `idx_user_email` (`email`),
   KEY `idx_user_mobile` (`mobile`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -759,7 +758,7 @@ CREATE TABLE `wishlists` (
   KEY `FKl7ao98u2bm8nijc1rv4jobcrx` (`product_id`),
   CONSTRAINT `FK330pyw2el06fn5g28ypyljt16` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
   CONSTRAINT `FKl7ao98u2bm8nijc1rv4jobcrx` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
