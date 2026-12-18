@@ -19,13 +19,19 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     show-sql: false
   flyway:
-    enabled: false
+    # Existing TiDB schema was created by Hibernate. Baseline at 5 so V1-V5 are not replayed.
+    # V6 and later still run. Flyway clean stays disabled so a restart cannot drop tables.
+    enabled: true
     baseline-on-migrate: true
-    baseline-version: 0
+    baseline-version: 5
+    baseline-description: Hibernate-managed TiDB schema; V1-V5 already reflected
     locations: classpath:db/migration
+    clean-disabled: true
+    validate-on-migrate: true
+    out-of-order: false
   mail:
     host: ${MAIL_HOST}
     port: ${MAIL_PORT:587}

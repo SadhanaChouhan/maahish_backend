@@ -12,6 +12,10 @@ spring:
       ddl-auto: update
   flyway:
     enabled: false
+
+# Production (application-prod.yml) uses ddl-auto=validate and Flyway.
+# Do not copy ddl-auto=update into production. Existing TiDB databases are
+# baselined at version 5; only V6+ migrations run. Flyway clean is disabled.
   mail:
     host: smtp.example.com
     port: 587
