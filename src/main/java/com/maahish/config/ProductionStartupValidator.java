@@ -20,6 +20,7 @@ public class ProductionStartupValidator implements ApplicationRunner {
     private final JwtProperties jwtProperties;
     private final RazorpayProperties razorpayProperties;
     private final CloudinaryProperties cloudinaryProperties;
+    private final AuthCookieProperties authCookieProperties;
 
     @Value("${maahish.cors.allowed-origins:}")
     private String allowedOrigins;
@@ -44,6 +45,7 @@ public class ProductionStartupValidator implements ApplicationRunner {
         validateJwtSecret();
         validateRazorpay();
         validateCors();
+        validateAuthCookies();
         validateMail();
         validateResend();
         validateCloudinary();
@@ -79,9 +81,25 @@ public class ProductionStartupValidator implements ApplicationRunner {
     }
 
     private void validateCors() {
-        if (!StringUtils.hasText(allowedOrigins) || allowedOrigins.contains("localhost")) {
+        var origins = CorsConfig.parseAllowedOrigins(allowedOrigins);
+        if (origins.isEmpty()) {
             throw new IllegalStateException(
-                    "CORS_ALLOWED_ORIGINS must be set to your production domain(s) and must not include localhost");
+                    "CORS_ALLOWED_ORIGINS must be set to your production domain(s)");
+        }
+        for (String origin : origins) {
+            if (origin.contains("localhost") || origin.contains("*") || !origin.startsWith("https://")) {
+                throw new IllegalStateException(
+                        "CORS_ALLOWED_ORIGINS must contain only explicit HTTPS production origins without wildcards or localhost: " + origin);
+            }
+        }
+    }
+
+    private void validateAuthCookies() {
+        if (!authCookieProperties.isSecure()) {
+            throw new IllegalStateException("maahish.auth.cookie.secure must be true in production");
+        }
+        if (!StringUtils.hasText(authCookieProperties.getSameSite())) {
+            throw new IllegalStateException("maahish.auth.cookie.same-site must be configured in production");
         }
     }
 

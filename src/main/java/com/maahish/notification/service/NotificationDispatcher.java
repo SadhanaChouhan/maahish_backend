@@ -80,6 +80,16 @@ public class NotificationDispatcher {
         }
     }
 
+    @Transactional(readOnly = true)
+    public NotificationPreference getPreferencesOrDefault(User user) {
+        return preferenceRepository.findByUserId(user.getId())
+                .orElseGet(() -> NotificationPreference.builder()
+                        .user(user)
+                        .emailEnabled(true)
+                        .inAppEnabled(true)
+                        .build());
+    }
+
     @Transactional
     public NotificationPreference getOrCreatePreferences(User user) {
         return preferenceRepository.findByUserId(user.getId())

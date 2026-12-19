@@ -12,6 +12,10 @@ public final class AppConstants {
     public static final String AUTHORIZATION_HEADER = "Authorization";
     public static final String BEARER_PREFIX = "Bearer ";
 
+    public static final String CSRF_HEADER_NAME = "X-Requested-With";
+    public static final String CSRF_HEADER_VALUE = "XMLHttpRequest";
+    public static final String CSRF_ERROR_CODE = "CSRF_VALIDATION_FAILED";
+
     public static final String ACCESS_TOKEN_COOKIE = "maahish_access_token";
     public static final String REFRESH_TOKEN_COOKIE = "maahish_refresh_token";
     public static final String ACCESS_TOKEN_COOKIE_PATH = "/api";

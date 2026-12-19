@@ -38,7 +38,7 @@ cloudinary:
 # DATABASE_USERNAME=
 # DATABASE_PASSWORD=
 # JWT_SECRET=
-# CORS_ALLOWED_ORIGINS=https://www.themaahish.com,https://themaahish.com
+# CORS_ALLOWED_ORIGINS=https://themaahish.com,https://www.themaahish.com,https://maahish-react-frontend.onrender.com
 # AUTH_COOKIE_SECURE=true
 # AUTH_COOKIE_SAME_SITE=None
 # RAZORPAY_KEY_ID=rzp_live_XXXX

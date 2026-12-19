@@ -122,7 +122,7 @@ public class NotificationServiceImpl implements NotificationService {
     public NotificationPreferenceResponse getPreferences(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-        NotificationPreference preferences = notificationDispatcher.getOrCreatePreferences(user);
+        NotificationPreference preferences = notificationDispatcher.getPreferencesOrDefault(user);
         return toPreferenceResponse(preferences);
     }
 

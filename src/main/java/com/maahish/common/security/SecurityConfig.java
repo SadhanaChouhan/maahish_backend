@@ -1,8 +1,10 @@
 package com.maahish.common.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.maahish.common.constants.AppConstants;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,6 +23,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.filter.CorsFilter;
 
 import java.util.Arrays;
 
@@ -34,6 +37,10 @@ public class SecurityConfig {
     private final CustomUserDetailsService userDetailsService;
     private final Environment environment;
     private final CorsConfigurationSource corsConfigurationSource;
+    private final ObjectMapper objectMapper;
+
+    @Value("${maahish.cors.allowed-origins}")
+    private String allowedOrigins;
 
     private boolean isProductionProfile() {
         return Arrays.asList(environment.getActiveProfiles()).contains("prod");
@@ -41,9 +48,24 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        CsrfProtectionFilter csrfProtectionFilter = new CsrfProtectionFilter(
+                allowedOrigins,
+                isProductionProfile(),
+                objectMapper
+        );
+
         http
+                // Stateless cross-site cookie API: built-in session/cookie CSRF tokens cannot be read
+                // across domains; CsrfProtectionFilter enforces X-Requested-With + Origin/Referer validation.
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
+                .headers(headers -> {
+                    if (isProductionProfile()) {
+                        headers.httpStrictTransportSecurity(hsts -> hsts
+                                .includeSubDomains(true)
+                                .maxAgeInSeconds(31536000));
+                    }
+                })
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> {
                     var registry = auth
@@ -69,6 +91,7 @@ public class SecurityConfig {
                         .anyRequest().authenticated();
                 })
                 .authenticationProvider(authenticationProvider())
+                .addFilterAfter(csrfProtectionFilter, CorsFilter.class)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
